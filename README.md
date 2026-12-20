@@ -1,2 +1,2 @@
 # Devil-hunt
-Devil crypto hunt
+Devil cr
