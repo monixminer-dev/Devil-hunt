@@ -1,0 +1,391 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEVIL HUNT</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;padding:20px;
+ display:flex;align-items:center;justify-content:center;
+ background:#08090d;color:white;font-family:Arial,sans-serif
+}
+.card{
+ width:100%;max-width:420px;background:#15171e;
+ border:1px solid #34313b;border-radius:20px;padding:24px
+}
+.logo{text-align:center;font-size:32px;font-weight:900;color:#ff3535}
+.sub{text-align:center;color:#aaa;margin:10px 0 22px}
+h2,h3{text-align:center}
+input{
+ width:100%;padding:14px;margin:8px 0;
+ border:1px solid #393943;border-radius:10px;
+ background:#0c0d12;color:white;font-size:15px
+}
+button{
+ width:100%;padding:14px;margin-top:12px;
+ border:0;border-radius:10px;background:#e52d39;
+ color:white;font-weight:bold;font-size:15px;cursor:pointer
+}
+button:disabled{opacity:.5}
+.blue{background:#1769e0}
+.gray{background:#292b34}
+.panel{
+ background:#20222b;padding:15px;border-radius:12px;
+ margin-top:14px;overflow-wrap:anywhere
+}
+.status{font-size:13px;color:#c5c5d0;margin-top:16px;overflow-wrap:anywhere}
+.hidden{display:none!important}
+.switch{text-align:center;color:#aaa;font-size:14px;margin-top:16px}
+a{color:#ff555f;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="card">
+
+ <div class="logo">😈 DEVIL HUNT</div>
+ <div class="sub">ENTER THE HUNT</div>
+
+ <!-- REGISTER / LOGIN -->
+ <section id="authSection">
+  <h2 id="heading">Create Account</h2>
+
+  <input id="username" placeholder="Username">
+  <input id="email" type="email" placeholder="Email address">
+  <input id="password" type="password" placeholder="Password">
+
+  <button id="registerBtn">CREATE ACCOUNT</button>
+  <button id="loginBtn" class="gray hidden">LOGIN</button>
+
+  <div class="switch" id="switchText">
+   Already registered? <a id="showLogin">Login</a>
+  </div>
+ </section>
+
+ <!-- USER DASHBOARD -->
+ <section id="dashboard" class="hidden">
+  <h2>WELCOME TO DEVIL HUNT</h2>
+  <div class="panel" id="profile">Loading profile...</div>
+  <button id="logoutBtn" class="gray">LOGOUT</button>
+ </section>
+
+ <!-- WALLET SECTION: ALWAYS VISIBLE -->
+ <div class="panel">
+  <h3>🦊 BITGET WALLET</h3>
+  <p id="walletInfo">Wallet not connected.</p>
+
+  <button id="connectBtn" class="blue">
+   CONNECT BITGET WALLET
+  </button>
+
+  <button id="disconnectBtn" class="gray hidden">
+   DISCONNECT WALLET
+  </button>
+ </div>
+
+ <div class="status" id="status">
+  Welcome to DEVIL HUNT.
+ </div>
+
+</div>
+
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+ getAuth,
+ createUserWithEmailAndPassword,
+ signInWithEmailAndPassword,
+ signOut,
+ onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+ getDatabase,
+ ref,
+ set,
+ get,
+ serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+/* FIREBASE */
+const firebaseConfig={
+ apiKey:"AIzaSyDlvA50D-w-oyaMCAyTFsdLBLFs5AzZ1d8",
+ authDomain:"devil-63a83.firebaseapp.com",
+ databaseURL:"https://devil-63a83-default-rtdb.firebaseio.com",
+ projectId:"devil-63a83",
+ storageBucket:"devil-63a83.firebasestorage.app",
+ messagingSenderId:"521988768893",
+ appId:"1:521988768893:web:c5a1351cdfb90f0446dd14"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getDatabase(app);
+
+const $=id=>document.getElementById(id);
+const status=msg=>$("status").textContent=msg;
+
+/* LOGIN PAGE */
+function showLogin(){
+ $("heading").textContent="Welcome Back";
+ $("username").classList.add("hidden");
+ $("registerBtn").classList.add("hidden");
+ $("loginBtn").classList.remove("hidden");
+
+ $("switchText").innerHTML=
+ 'New user? <a id="showRegister">Create account</a>';
+
+ $("showRegister").onclick=showRegister;
+}
+
+function showRegister(){
+ $("heading").textContent="Create Account";
+ $("username").classList.remove("hidden");
+ $("registerBtn").classList.remove("hidden");
+ $("loginBtn").classList.add("hidden");
+
+ $("switchText").innerHTML=
+ 'Already registered? <a id="showLogin2">Login</a>';
+
+ $("showLogin2").onclick=showLogin;
+}
+
+$("showLogin").onclick=showLogin;
+
+/* REGISTER */
+$("registerBtn").onclick=async()=>{
+ const username=$("username").value.trim();
+ const email=$("email").value.trim();
+ const password=$("password").value;
+
+ if(username.length<3){
+  status("Username must have at least 3 characters.");
+  return;
+ }
+
+ if(!email||password.length<8){
+  status("Enter email and password (minimum 8 characters).");
+  return;
+ }
+
+ $("registerBtn").disabled=true;
+ status("Creating account...");
+
+ try{
+  const result=await createUserWithEmailAndPassword(
+   auth,email,password
+  );
+
+  await set(ref(db,"users/"+result.user.uid),{
+   username:username,
+   email:email,
+   createdAt:serverTimestamp()
+  });
+
+  status("Account created successfully!");
+
+ }catch(e){
+  status(e.message);
+ }finally{
+  $("registerBtn").disabled=false;
+ }
+};
+
+/* LOGIN */
+$("loginBtn").onclick=async()=>{
+ const email=$("email").value.trim();
+ const password=$("password").value;
+
+ if(!email||!password){
+  status("Enter email and password.");
+  return;
+ }
+
+ $("loginBtn").disabled=true;
+ status("Logging in...");
+
+ try{
+  await signInWithEmailAndPassword(auth,email,password);
+  status("Login successful!");
+ }catch(e){
+  status(e.message);
+ }finally{
+  $("loginBtn").disabled=false;
+ }
+};
+
+/* LOGOUT */
+$("logoutBtn").onclick=async()=>{
+ try{
+  await signOut(auth);
+  status("Logged out successfully.");
+ }catch(e){
+  status(e.message);
+ }
+};
+
+/* AUTH STATE */
+onAuthStateChanged(auth,async user=>{
+ if(user){
+  $("authSection").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+
+  try{
+   const snap=await get(ref(db,"users/"+user.uid));
+
+   if(snap.exists()){
+    const d=snap.val();
+    $("profile").textContent=
+     "Username: "+d.username+
+     "\nEmail: "+d.email+
+     "\nUser ID: "+user.uid;
+   }else{
+    $("profile").textContent=
+     "Profile not found. Contact support.";
+   }
+
+  }catch(e){
+   $("profile").textContent="Profile error: "+e.message;
+  }
+
+ }else{
+  $("authSection").classList.remove("hidden");
+  $("dashboard").classList.add("hidden");
+ }
+});
+
+/* BITGET WALLET */
+let walletProvider=null;
+let walletAddress=null;
+
+const BASE_CHAIN="0x2105";
+
+function getBitgetProvider(){
+ return window.bitkeep?.ethereum || null;
+}
+
+function showConnected(address){
+ walletAddress=address;
+
+ $("walletInfo").textContent=
+  "Connected: "+address.slice(0,6)+"..."+
+  address.slice(-4)+
+  "\nFull address: "+address+
+  "\nNetwork: Base Mainnet";
+
+ $("connectBtn").classList.add("hidden");
+ $("disconnectBtn").classList.remove("hidden");
+}
+
+function clearWallet(){
+ walletAddress=null;
+
+ $("walletInfo").textContent="Wallet not connected.";
+ $("connectBtn").classList.remove("hidden");
+ $("disconnectBtn").classList.add("hidden");
+}
+
+/* CONNECT BUTTON */
+$("connectBtn").onclick=async()=>{
+ try{
+  walletProvider=getBitgetProvider();
+
+  if(!walletProvider){
+   status(
+    "Bitget provider not detected. Open this website inside Bitget Wallet DApp browser."
+   );
+   return;
+  }
+
+  status("Waiting for wallet approval...");
+
+  const accounts=await walletProvider.request({
+   method:"eth_requestAccounts"
+  });
+
+  if(!accounts||accounts.length===0){
+   status("No wallet account selected.");
+   return;
+  }
+
+  let chainId=await walletProvider.request({
+   method:"eth_chainId"
+  });
+
+  if(chainId.toLowerCase()!==BASE_CHAIN){
+   try{
+    await walletProvider.request({
+     method:"wallet_switchEthereumChain",
+     params:[{chainId:BASE_CHAIN}]
+    });
+
+   }catch(error){
+    if(error.code===4902){
+     await walletProvider.request({
+      method:"wallet_addEthereumChain",
+      params:[{
+       chainId:BASE_CHAIN,
+       chainName:"Base Mainnet",
+       nativeCurrency:{
+        name:"Ether",
+        symbol:"ETH",
+        decimals:18
+       },
+       rpcUrls:["https://mainnet.base.org"],
+       blockExplorerUrls:["https://basescan.org"]
+      }]
+     });
+    }else{
+     throw error;
+    }
+   }
+  }
+
+  chainId=await walletProvider.request({
+   method:"eth_chainId"
+  });
+
+  if(chainId.toLowerCase()!==BASE_CHAIN){
+   status("Please select Base Mainnet in your wallet.");
+   return;
+  }
+
+  showConnected(accounts[0]);
+  status("Bitget Wallet connected successfully!");
+
+  walletProvider.on?.("accountsChanged",accounts=>{
+   if(accounts&&accounts.length){
+    showConnected(accounts[0]);
+   }else{
+    clearWallet();
+   }
+  });
+
+  walletProvider.on?.("chainChanged",chain=>{
+   if(chain.toLowerCase()!==BASE_CHAIN){
+    status("Wrong network. Select Base Mainnet.");
+   }else{
+    status("Base Mainnet selected.");
+   }
+  });
+
+ }catch(error){
+  status("Wallet error: "+error.message);
+ }
+};
+
+/* DISCONNECT DISPLAY */
+$("disconnectBtn").onclick=()=>{
+ clearWallet();
+ status(
+  "Disconnected from this website. You can manage wallet permissions in Bitget."
+ );
+};
+
+</script>
+</body>
+</html>
