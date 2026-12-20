@@ -1,0 +1,226 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEVIL HUNT</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;padding:20px;
+ display:flex;align-items:center;justify-content:center;
+ background:#08090d;color:white;font-family:Arial,sans-serif
+}
+.card{
+ width:100%;max-width:410px;background:#15171e;
+ border:1px solid #34313b;border-radius:20px;
+ padding:26px
+}
+.logo{text-align:center;font-size:32px;font-weight:900;color:#ff3535}
+.sub{text-align:center;color:#999;margin:10px 0 25px}
+h2{text-align:center}
+input{
+ width:100%;padding:14px;margin:8px 0;
+ border:1px solid #393943;border-radius:10px;
+ background:#0c0d12;color:white;font-size:15px
+}
+button{
+ width:100%;padding:14px;margin-top:12px;
+ border:0;border-radius:10px;background:#e52d39;
+ color:white;font-weight:bold;font-size:15px
+}
+.secondary{background:#292b34}
+.status{font-size:13px;color:#b5b5c0;margin-top:16px;overflow-wrap:anywhere}
+.hidden{display:none}
+.profile{
+ background:#20222b;padding:15px;border-radius:12px;
+ margin-top:15px;overflow-wrap:anywhere
+}
+.switch{text-align:center;color:#aaa;font-size:14px;margin-top:18px}
+a{color:#ff555f;cursor:pointer}
+</style>
+</head>
+<body><div class="card">
+ <div class="logo">😈 DEVIL HUNT</div>
+ <div class="sub">ENTER THE HUNT</div> <section id="authSection">
+  <h2 id="heading">Create Account</h2>  <input id="username" placeholder="Username" autocomplete="username">
+  <input id="email" type="email" placeholder="Email address" autocomplete="email">
+  <input id="password" type="password" placeholder="Password" autocomplete="new-password"><button id="mainButton" onclick="register()">CREATE ACCOUNT</button>
+<button class="secondary" id="loginButton" onclick="login()">LOGIN</button>
+
+  <div class="switch" id="switchText">
+   Already registered? <a onclick="showLogin()">Login</a>
+  </div>
+ </section> <section id="dashboard" class="hidden">
+  <h2>Welcome to DEVIL HUNT</h2>
+  <div class="profile" id="profile"></div>
+  <button class="secondary" onclick="logout()">LOGOUT</button>
+ </section> <div class="status" id="status">Firebase connected interface ready.</div>
+</div><script type="module">
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+ getAuth,
+ createUserWithEmailAndPassword,
+ signInWithEmailAndPassword,
+ signOut,
+ onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+ getDatabase,
+ ref,
+ set,
+ get,
+ serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyDlvA50D-w-oyaMCAyTFsdLBLFs5AzZ1d8",
+ authDomain: "devil-63a83.firebaseapp.com",
+ databaseURL: "https://devil-63a83-default-rtdb.firebaseio.com",
+ projectId: "devil-63a83",
+ storageBucket: "devil-63a83.firebasestorage.app",
+ messagingSenderId: "521988768893",
+ appId: "1:521988768893:web:c5a1351cdfb90f0446dd14"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+const el = id => document.getElementById(id);
+
+function message(text){
+ el("status").textContent = text;
+}
+
+window.showLogin = function(){
+ el("heading").textContent = "Welcome Back";
+ el("username").classList.add("hidden");
+ el("mainButton").classList.add("hidden");
+ el("loginButton").classList.remove("hidden");
+ el("password").autocomplete = "current-password";
+ el("switchText").innerHTML =
+ 'New user? <a onclick="showRegister()">Create account</a>';
+};
+
+window.showRegister = function(){
+ el("heading").textContent = "Create Account";
+ el("username").classList.remove("hidden");
+ el("mainButton").classList.remove("hidden");
+ el("loginButton").classList.add("hidden");
+ el("password").autocomplete = "new-password";
+ el("switchText").innerHTML =
+ 'Already registered? <a onclick="showLogin()">Login</a>';
+};
+
+window.register = async function(){
+ const username = el("username").value.trim();
+ const email = el("email").value.trim();
+ const password = el("password").value;
+
+ if(username.length < 3){
+  message("Username must contain at least 3 characters.");
+  return;
+ }
+
+ if(!email || password.length < 8){
+  message("Enter a valid email and password of at least 8 characters.");
+  return;
+ }
+
+ el("mainButton").disabled = true;
+ message("Creating your account...");
+
+ try{
+  const credential = await createUserWithEmailAndPassword(
+   auth,email,password
+  );
+
+  await set(ref(db,"users/"+credential.user.uid),{
+   username:username,
+   email:email,
+   createdAt:serverTimestamp()
+  });
+
+  message("Account created successfully!");
+
+ }catch(error){
+  message(error.message);
+ }finally{
+  el("mainButton").disabled = false;
+ }
+};
+
+window.login = async function(){
+ const email = el("email").value.trim();
+ const password = el("password").value;
+
+ if(!email || !password){
+  message("Enter email and password.");
+  return;
+ }
+
+ el("loginButton").disabled = true;
+ message("Logging in...");
+
+ try{
+  await signInWithEmailAndPassword(auth,email,password);
+  message("Login successful.");
+ }catch(error){
+  message(error.message);
+ }finally{
+  el("loginButton").disabled = false;
+ }
+};
+
+window.logout = async function(){
+ try{
+  await signOut(auth);
+  message("Logged out successfully.");
+ }catch(error){
+  message(error.message);
+ }
+};
+
+onAuthStateChanged(auth,async user=>{
+ if(user){
+  el("authSection").classList.add("hidden");
+  el("dashboard").classList.remove("hidden");
+
+  try{
+   const snapshot = await get(ref(db,"users/"+user.uid));
+   if(!snapshot.exists()){
+    el("profile").textContent =
+     "Profile record not found. Contact support.";
+    return;
+   }
+
+   const data = snapshot.val();
+
+   el("profile").innerHTML =
+    "<p><b>Username:</b> "+safe(data.username)+"</p>"+
+    "<p><b>Email:</b> "+safe(data.email)+"</p>"+
+    "<p><b>User ID:</b> "+safe(user.uid)+"</p>"+
+    "<p><b>Registration:</b> "+
+    (data.createdAt
+     ? new Date(data.createdAt).toLocaleString()
+     : "Not available")+"</p>";
+
+  }catch(error){
+   message("Could not load profile: "+error.message);
+  }
+ }else{
+  el("authSection").classList.remove("hidden");
+  el("dashboard").classList.add("hidden");
+ }
+});
+
+function safe(value){
+ const div=document.createElement("div");
+ div.textContent=String(value ?? "");
+ return div.innerHTML;
+}
+</script></body>
+</html>
